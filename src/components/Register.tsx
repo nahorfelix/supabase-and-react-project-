@@ -1,12 +1,9 @@
 import { useState } from 'react';
 import { Lock, Mail, User, Building, Eye, EyeOff, UserPlus } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { UserAuth } from '../contexts/AuthContext';
 
-type RegisterProps = {
-  onRegister: () => void;
-  onSwitchToLogin: () => void;
-};
-
-export function Register({ onRegister, onSwitchToLogin }: RegisterProps) {
+export function Register() {
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
@@ -17,19 +14,27 @@ export function Register({ onRegister, onSwitchToLogin }: RegisterProps) {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [agreeToTerms, setAgreeToTerms] = useState(false);
+  const [error, setError] = useState(null);
+  const navigate = useNavigate();
+  const { signUpNewUser } = UserAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
     if (formData.password !== formData.confirmPassword) {
-      alert('Passwords do not match!');
+      setError('Passwords do not match');
       return;
     }
     if (!agreeToTerms) {
-      alert('Please agree to the terms and conditions');
+      setError('Please agree to the terms and conditions');
       return;
     }
-    // Mock registration
-    onRegister();
+    const res = await signUpNewUser(formData.email, formData.password, formData.fullName, 'talentServices');
+    if (res?.success) {
+      navigate('/login');
+    } else {
+      setError(res?.error?.message || 'Registration failed');
+    }
   };
 
   const handleChange = (field: string, value: string) => {
@@ -234,7 +239,7 @@ export function Register({ onRegister, onSwitchToLogin }: RegisterProps) {
               Already have an account?{' '}
               <button
                 type="button"
-                onClick={onSwitchToLogin}
+                onClick={() => navigate('/login')}
                 className="text-indigo-600 hover:text-indigo-700"
               >
                 Sign in

@@ -1,23 +1,26 @@
 import { useState } from 'react';
 import { Lock, Mail, Eye, EyeOff, LogIn } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { UserAuth } from '../contexts/AuthContext';
 
-type LoginProps = {
-  onLogin: () => void;
-  onSwitchToRegister: () => void;
-  onForgotPassword: () => void;
-};
-
-export function Login({ onLogin, onSwitchToRegister, onForgotPassword }: LoginProps) {
+export function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
+  const [error, setError] = useState(null);
+  const navigate = useNavigate();
+  const { signInUser } = UserAuth();
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // Mock authentication - in production, this would validate against a backend
-    if (email && password) {
-      onLogin();
+    setError(null);
+    if (!email || !password) return setError('Please provide email and password');
+    const res = await signInUser(email, password);
+    if (res?.success) {
+      navigate('/dashboard');
+    } else {
+      setError(res?.error || 'Sign in failed');
     }
   };
 
@@ -94,7 +97,7 @@ export function Login({ onLogin, onSwitchToRegister, onForgotPassword }: LoginPr
               </label>
               <button
                 type="button"
-                onClick={onForgotPassword}
+                onClick={() => navigate('/forgot')}
                 className="text-sm text-indigo-600 hover:text-indigo-700"
               >
                 Forgot password?
@@ -152,7 +155,7 @@ export function Login({ onLogin, onSwitchToRegister, onForgotPassword }: LoginPr
               Don&apos;t have an account?{' '}
               <button
                 type="button"
-                onClick={onSwitchToRegister}
+                onClick={() => navigate('/signup')}
                 className="text-indigo-600 hover:text-indigo-700"
               >
                 Sign up
