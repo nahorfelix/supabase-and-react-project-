@@ -1,125 +1,81 @@
-import { useState } from 'react';
-import { Dashboard } from './components/Dashboard';
-import { EmployeeManagement } from './components/EmployeeManagement';
-import { LeaveManagement } from './components/LeaveManagement';
-import { PayrollManagement } from './components/PayrollManagement';
-import { PerformanceReview } from './components/PerformanceReview';
-import { Recruitment } from './components/Recruitment';
-import { EmployeePortal } from './components/EmployeePortal';
-import { Reports } from './components/Reports';
-import { Sidebar } from './components/Sidebar';
-import { Login } from './components/Login';
-import { Register } from './components/Register';
-import { ForgotPassword } from './components/ForgotPassword';
-import { 
-  LayoutDashboard, 
-  Users, 
-  Calendar, 
-  Wallet, 
-  Target, 
-  Briefcase, 
-  UserCircle, 
-  BarChart3 
-} from 'lucide-react';
+import { useEffect, useState } from 'react'
+import { supabase } from './supabaseClient'
+import { HomeIcon, UsersIcon, CalendarIcon, BriefcaseIcon, ChartBarIcon } from '@heroicons/react/24/outline'
 
-export type NavigationItem = {
-  id: string;
-  label: string;
-  icon: typeof LayoutDashboard;
-};
-
-export const navigationItems: NavigationItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'employees', label: 'Employees', icon: Users },
-  { id: 'leave', label: 'Leave Management', icon: Calendar },
-  { id: 'payroll', label: 'Payroll', icon: Wallet },
-  { id: 'performance', label: 'Performance', icon: Target },
-  { id: 'recruitment', label: 'Recruitment', icon: Briefcase },
-  { id: 'portal', label: 'My Portal', icon: UserCircle },
-  { id: 'reports', label: 'Reports', icon: BarChart3 },
+// 
+export const navigationItems = [
+  { name: 'Dashboard', href: '/dashboard', icon: HomeIcon, current: true },
+  { name: 'Employees', href: '#', icon: UsersIcon, current: false },
+  { name: 'Leave', href: '#', icon: CalendarIcon, current: false },
+  { name: 'Positions', href: '#', icon: BriefcaseIcon, current: false },
 ];
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState('dashboard');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [authView, setAuthView] = useState<'login' | 'register' | 'forgot'>('login');
+  const [employees, setEmployees] = useState<any[]>([])
+  const [loading, setLoading] = useState(true)
 
-  // Authentication handlers
-  const handleLogin = () => {
-    setIsAuthenticated(true);
-  };
-
-  const handleRegister = () => {
-    setIsAuthenticated(true);
-  };
-
-  const handleLogout = () => {
-    setIsAuthenticated(false);
-    setAuthView('login');
-  };
-
-  // If not authenticated, show auth pages
-  if (!isAuthenticated) {
-    if (authView === 'login') {
-      return (
-        <Login
-          onLogin={handleLogin}
-          onSwitchToRegister={() => setAuthView('register')}
-          onForgotPassword={() => setAuthView('forgot')}
-        />
-      );
+  useEffect(() => {
+    async function fetchLiveStats() {
+      try {
+        // FETCHING EMPLOYEES FROM SUPABASE
+        const { data, error } = await supabase.from('employees').select('*')
+        if (error) throw error
+        setEmployees(data || [])
+      } catch (err) {
+        console.error('Supabase error:', err)
+      } finally {
+        setLoading(false)
+      }
     }
-    if (authView === 'register') {
-      return (
-        <Register
-          onRegister={handleRegister}
-          onSwitchToLogin={() => setAuthView('login')}
-        />
-      );
-    }
-    if (authView === 'forgot') {
-      return (
-        <ForgotPassword
-          onBackToLogin={() => setAuthView('login')}
-        />
-      );
-    }
-  }
+    fetchLiveStats()
+  }, [])
 
-  const renderPage = () => {
-    switch (currentPage) {
-      case 'dashboard':
-        return <Dashboard />;
-      case 'employees':
-        return <EmployeeManagement />;
-      case 'leave':
-        return <LeaveManagement />;
-      case 'payroll':
-        return <PayrollManagement />;
-      case 'performance':
-        return <PerformanceReview />;
-      case 'recruitment':
-        return <Recruitment />;
-      case 'portal':
-        return <EmployeePortal />;
-      case 'reports':
-        return <Reports />;
-      default:
-        return <Dashboard />;
-    }
-  };
+  //  LIVE STATS
+  const stats = [
+    { id: 1, name: 'Total Employees', value: employees.length, icon: UsersIcon, change: '+10%', changeType: 'increase' },
+    { id: 2, name: 'On Leave Today', value: '0', icon: CalendarIcon, change: '0%', changeType: 'neutral' },
+    { id: 3, name: 'Open Positions', value: '2', icon: BriefcaseIcon, change: '+1', changeType: 'increase' },
+    { id: 4, name: 'Avg Performance', value: '4.5', icon: ChartBarIcon, change: '+0.2', changeType: 'increase' },
+  ]
+
+  if (loading) return <div className="p-10">Syncing with Supabase...</div>
 
   return (
-    <div className="flex h-screen bg-gray-50">
-      <Sidebar 
-        currentPage={currentPage} 
-        onNavigate={setCurrentPage}
-        items={navigationItems}
-        onLogout={handleLogout}
-      />
-      <main className="flex-1 overflow-auto">
-        {renderPage()}
-      </main>
+    <div className="py-6">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+        <h1 className="text-2xl font-semibold text-gray-900">HR Dashboard</h1>
+      </div>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 md:px-8">
+        {/* STATS CARDS */}
+        <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {stats.map((item) => (
+            <div key={item.id} className="relative bg-white pt-5 px-4 pb-12 sm:pt-6 sm:px-6 shadow rounded-lg overflow-hidden border">
+              <dt>
+                <div className="absolute bg-indigo-500 rounded-md p-3">
+                  <item.icon className="h-6 w-6 text-white" aria-hidden="true" />
+                </div>
+                <p className="ml-16 text-sm font-medium text-gray-500 truncate">{item.name}</p>
+              </dt>
+              <dd className="ml-16 pb-6 flex items-baseline sm:pb-7">
+                <p className="text-2xl font-semibold text-gray-900">{item.value}</p>
+              </dd>
+            </div>
+          ))}
+        </div>
+
+        {/* DATA TABLE */}
+        <div className="mt-8 bg-white shadow rounded-lg p-6 border">
+          <h2 className="text-lg font-medium mb-4">Live Employee List</h2>
+          <ul className="divide-y divide-gray-200">
+            {employees.map((emp) => (
+              <li key={emp.id} className="py-4 flex justify-between">
+                <span className="font-medium">{emp.name}</span>
+                <span className="text-gray-500 text-sm">ID: {emp.id}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </div>
-  );
+  )
 }

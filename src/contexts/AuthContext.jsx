@@ -44,7 +44,7 @@ export const AuthContextProvider = ({ children }) => {
                 console.error(`Sign in error occured: ${error}`)
                 return { success: false, error: error.message }
             }
-            console.log(`Signed in successfully: ${data}`)
+            console.log('Signed in successfully:', JSON.stringify(data.user, null, 2));
             return { success: true, data }
         } catch (error) {
             console.error(`An error occured: ${error}`)
